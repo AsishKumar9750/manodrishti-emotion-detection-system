@@ -1,0 +1,25 @@
+experiment_name: efficientnet_b0
+seed: 42
+
+data:
+  split_csv: data/metadata/split.csv
+
+model:
+  num_classes: 7
+  pretrained: true
+  dropout: 0.2
+  unfreeze_last_blocks: 3        # how many final feature blocks to fine-tune
+
+train:
+  img_size: 224
+  batch_size: 32
+  rotation_degrees: 10
+  head_epochs: 5                 # phase 1: backbone frozen, train classifier only
+  finetune_epochs: 25            # phase 2: fine-tune last blocks (early stopping applies)
+  head_lr: 0.001                 # phase 1 learning rate (new random head)
+  finetune_lr: 0.0001            # phase 2 learning rate (PDF's 1e-4)
+  weight_decay: 0.0001
+  early_stopping_patience: 5
+  use_class_weights: true        # weighted cross-entropy (class imbalance)
+  use_amp: true                  # mixed precision on GPU (faster, less memory)
+  num_workers: 4                 # set to 0 if you get DataLoader errors on Windows

@@ -1,4 +1,4 @@
-"""Input validation, rate limiting, and HTTP security headers for Sightline."""
+"""Input validation, rate limiting, and HTTP security headers for Manodrishti."""
 
 from __future__ import annotations
 

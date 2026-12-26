@@ -1,4 +1,4 @@
-"""FastAPI application entry point for the Sightline FER web service."""
+"""FastAPI application entry point for the Manodrishti FER web service."""
 
 from __future__ import annotations
 
@@ -105,7 +105,7 @@ def create_app() -> FastAPI:
     """Construct and configure the FastAPI application."""
     settings = get_settings()
     app = FastAPI(
-        title="Sightline FER API",
+        title="Manodrishti FER API",
         version=APP_VERSION,
         lifespan=lifespan,
     )
@@ -174,7 +174,7 @@ def create_app() -> FastAPI:
                 checkpoint_epoch = None
 
         return ModelInfoResponse(
-            name=str(meta.get("name") or meta.get("model_name") or "Sightline EfficientNet-B0 (v1)"),
+            name=str(meta.get("name") or meta.get("model_name") or "Manodrishti EfficientNet-B0 (v1)"),
             architecture=str(meta.get("architecture") or "EfficientNet-B0 (4,016,515 params)"),
             dataset=str(meta.get("dataset") or "FER2013 (48x48 grayscale -> 224x224 RGB)"),
             classes=list(

@@ -1,5 +1,5 @@
 /**
- * Sightline — Frontend application (zero-build ES module).
+ * Manodrishti — Frontend application (zero-build ES module).
  * Integrates with FastAPI ONNX backend:
  *   GET  /api/health
  *   GET  /api/model-info
@@ -1221,7 +1221,7 @@ function saveSnapshot() {
   const ts = new Date().toISOString().replace(/[:.]/g, "-").slice(0, 19);
   const a = document.createElement("a");
   a.href = out.toDataURL("image/png");
-  a.download = `sightline-snapshot-${ts}.png`;
+  a.download = `manodrishti-snapshot-${ts}.png`;
   document.body.appendChild(a);
   a.click();
   a.remove();

@@ -1,4 +1,4 @@
-"""Pydantic v2 request and response schemas for the Sightline FER API."""
+"""Pydantic v2 request and response schemas for the Manodrishti FER API."""
 
 from __future__ import annotations
 

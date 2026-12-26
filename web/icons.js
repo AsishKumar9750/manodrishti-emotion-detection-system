@@ -1,5 +1,5 @@
 /**
- * Sightline — Authored inline SVG icon module.
+ * Manodrishti — Authored inline SVG icon module.
  * Unified 1.5px stroke, round caps/joins, zero emojis or external icon CDNs.
  */
 

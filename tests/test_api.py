@@ -1,4 +1,4 @@
-"""Integration tests for the Sightline FastAPI service and security controls."""
+"""Integration tests for the Manodrishti FastAPI service and security controls."""
 
 from __future__ import annotations
 
@@ -38,7 +38,7 @@ def test_index_serves_html_with_security_headers(client: TestClient) -> None:
     resp = client.get("/")
     assert resp.status_code == 200
     assert "text/html" in resp.headers.get("content-type", "")
-    assert "Sightline" in resp.text
+    assert "Manodrishti" in resp.text
 
     assert resp.headers.get("X-Content-Type-Options") == "nosniff"
     assert resp.headers.get("X-Frame-Options") == "DENY"

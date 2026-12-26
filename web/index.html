@@ -1,0 +1,483 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#121110" />
+    <meta
+      name="description"
+      content="Sightline — local facial expression recognition viewfinder powered by EfficientNet-B0 (ONNX) trained on FER2013."
+    />
+    <title>Sightline — Facial Expression Viewfinder</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="topbar">
+        <div class="brand">
+          <svg
+            class="brand-mark"
+            viewBox="0 0 24 24"
+            width="20"
+            height="20"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.5"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M4 9V5.5A1.5 1.5 0 0 1 5.5 4H9" />
+            <path d="M15 4h3.5A1.5 1.5 0 0 1 20 5.5V9" />
+            <path d="M20 15v3.5a1.5 1.5 0 0 1-1.5 1.5H15" />
+            <path d="M9 20H5.5A1.5 1.5 0 0 1 4 18.5V15" />
+            <circle cx="12" cy="12" r="2.75" />
+          </svg>
+          <span class="brand-name">Sightline</span>
+        </div>
+
+        <nav class="mode-switch" aria-label="Input source">
+          <button
+            type="button"
+            id="mode-webcam"
+            class="mode-btn is-active"
+            aria-pressed="true"
+            title="Live Camera (1)"
+          >
+            <span data-icon="camera" data-icon-size="15"></span>
+            <span>Live camera</span>
+          </button>
+          <button
+            type="button"
+            id="mode-upload"
+            class="mode-btn"
+            aria-pressed="false"
+            title="Upload Photo (2)"
+          >
+            <span data-icon="upload" data-icon-size="15"></span>
+            <span>Upload photo</span>
+          </button>
+        </nav>
+
+        <div class="topbar-actions">
+          <button
+            type="button"
+            id="btn-model-notes"
+            class="btn-ghost"
+            aria-haspopup="dialog"
+            aria-controls="model-drawer"
+            aria-expanded="false"
+            title="Model accuracy and limits (I)"
+          >
+            <span data-icon="info" data-icon-size="15"></span>
+            <span class="hide-sm">Model notes</span>
+            <span class="tag-mono" id="model-version-tag">v1</span>
+          </button>
+        </div>
+      </header>
+
+      <main class="workspace">
+        <section class="stage-column" aria-label="Optical viewfinder">
+          <div class="viewfinder" id="viewfinder">
+            <span class="reticle reticle-tl" aria-hidden="true"></span>
+            <span class="reticle reticle-tr" aria-hidden="true"></span>
+            <span class="reticle reticle-bl" aria-hidden="true"></span>
+            <span class="reticle reticle-br" aria-hidden="true"></span>
+
+            <video
+              id="video-feed"
+              class="stage-media is-mirrored"
+              autoplay
+              muted
+              playsinline
+              hidden
+            ></video>
+            <img
+              id="uploaded-image"
+              class="stage-media"
+              alt="Uploaded portrait for facial expression inspection"
+              hidden
+            />
+            <canvas
+              id="overlay-canvas"
+              class="overlay-canvas"
+              aria-label="Face detection bounding boxes"
+            ></canvas>
+
+            <!-- Live / Paused corner indicator -->
+            <div class="stage-badge" id="stage-badge" hidden aria-live="polite">
+              <span class="status-dot" id="stage-badge-dot" aria-hidden="true"></span>
+              <span id="stage-badge-text">Live</span>
+            </div>
+
+            <!-- Subtle no-face pill -->
+            <div class="stage-hint" id="no-face-hint" hidden role="status" aria-live="polite">
+              <span data-icon="eye" data-icon-size="14"></span>
+              <span>No face detected. Try even front-facing light and sit about 50–70 cm from the lens.</span>
+            </div>
+
+            <!-- Drag-and-drop active veil -->
+            <div class="drop-veil" id="drop-veil" hidden aria-hidden="true">
+              <span data-icon="upload" data-icon-size="28"></span>
+              <p>Drop image to inspect</p>
+            </div>
+
+            <!-- Idle / Empty state (Webcam) -->
+            <div class="stage-overlay" id="overlay-idle-webcam">
+              <div class="stage-prompt">
+                <span class="prompt-icon" data-icon="camera" data-icon-size="32"></span>
+                <p class="prompt-text">
+                  Allow camera access to run real-time expression detection, or upload a portrait.
+                </p>
+                <div class="prompt-actions">
+                  <button type="button" id="btn-idle-start" class="btn btn-primary">
+                    <span data-icon="camera" data-icon-size="16"></span>
+                    <span>Start camera</span>
+                  </button>
+                  <button type="button" id="btn-idle-upload" class="btn-link">
+                    Upload image instead
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Idle / Empty state (Upload) -->
+            <div class="stage-overlay" id="overlay-idle-upload" hidden>
+              <div class="stage-prompt">
+                <span class="prompt-icon" data-icon="image" data-icon-size="32"></span>
+                <p class="prompt-text">
+                  Drop a JPG, PNG, or WebP portrait here, or browse a file from your device (up to 5 MB).
+                </p>
+                <div class="prompt-actions">
+                  <button type="button" id="btn-idle-browse" class="btn btn-primary">
+                    <span data-icon="upload" data-icon-size="16"></span>
+                    <span>Upload image</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Camera permission denied notice -->
+            <div class="stage-overlay" id="overlay-permission-denied" hidden role="alert">
+              <div class="notice notice-danger">
+                <span class="notice-icon" data-icon="camera-off" data-icon-size="20"></span>
+                <div class="notice-body">
+                  <h2 class="notice-title">Camera access is blocked</h2>
+                  <p class="notice-text">
+                    Allow camera permission in your browser settings and retry, or inspect a saved portrait instead.
+                  </p>
+                  <div class="notice-actions">
+                    <button type="button" id="btn-denied-retry" class="btn btn-secondary">
+                      <span data-icon="refresh" data-icon-size="15"></span>
+                      <span>Retry camera</span>
+                    </button>
+                    <button type="button" id="btn-denied-upload" class="btn btn-primary">
+                      <span data-icon="upload" data-icon-size="15"></span>
+                      <span>Upload a photo</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Server / Network error notice -->
+            <div class="stage-overlay" id="overlay-error" hidden role="alert">
+              <div class="notice notice-danger">
+                <span class="notice-icon" data-icon="warning" data-icon-size="20"></span>
+                <div class="notice-body">
+                  <h2 class="notice-title" id="error-title">Could not reach the inference server</h2>
+                  <p class="notice-text" id="error-body">
+                    Make sure the local API is running, then retry. Your image is not stored.
+                  </p>
+                  <div class="notice-actions">
+                    <button type="button" id="btn-error-retry" class="btn btn-primary">
+                      <span data-icon="refresh" data-icon-size="15"></span>
+                      <span>Retry connection</span>
+                    </button>
+                    <button type="button" id="btn-error-dismiss" class="btn btn-secondary">
+                      Dismiss
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Hidden file input -->
+          <input
+            type="file"
+            id="file-input"
+            accept="image/jpeg,image/png,image/webp"
+            hidden
+          />
+
+          <!-- Bottom control bar (in-flow) -->
+          <div class="controls-bar">
+            <div class="controls-group" id="webcam-controls">
+              <button type="button" id="btn-toggle-camera" class="btn btn-primary">
+                <span id="camera-btn-icon"><span data-icon="camera" data-icon-size="15"></span></span>
+                <span id="camera-btn-label">Start camera</span>
+              </button>
+              <button type="button" id="btn-pause" class="btn btn-secondary" disabled title="Pause or resume frame (Space)">
+                <span id="pause-btn-icon"><span data-icon="pause" data-icon-size="15"></span></span>
+                <span id="pause-btn-label">Pause frame</span>
+              </button>
+              <button type="button" id="btn-mirror" class="btn btn-secondary is-toggled" aria-pressed="true" disabled title="Mirror preview (M)">
+                <span data-icon="mirror" data-icon-size="15"></span>
+                <span>Mirror</span>
+              </button>
+              <button type="button" id="btn-snapshot-webcam" class="btn btn-secondary" disabled title="Save annotated frame (S)">
+                <span id="snapshot-webcam-icon"><span data-icon="snapshot" data-icon-size="15"></span></span>
+                <span id="snapshot-webcam-label">Save frame</span>
+              </button>
+            </div>
+
+            <div class="controls-group" id="upload-controls" hidden>
+              <button type="button" id="btn-upload-trigger" class="btn btn-primary">
+                <span data-icon="upload" data-icon-size="15"></span>
+                <span id="upload-btn-label">Upload image</span>
+              </button>
+              <button type="button" id="btn-clear-image" class="btn btn-secondary" disabled>
+                <span data-icon="trash" data-icon-size="15"></span>
+                <span>Clear</span>
+              </button>
+              <button type="button" id="btn-snapshot-upload" class="btn btn-secondary" disabled title="Save annotated frame (S)">
+                <span id="snapshot-upload-icon"><span data-icon="snapshot" data-icon-size="15"></span></span>
+                <span id="snapshot-upload-label">Save frame</span>
+              </button>
+            </div>
+
+            <div class="controls-tuning">
+              <div class="tuning-item" title="Minimum detected face width/height in pixels">
+                <label class="tuning-label" for="min-face-select">Min face</label>
+                <select id="min-face-select" class="select-input">
+                  <option value="60" selected>60px</option>
+                  <option value="80">80px</option>
+                  <option value="120">120px</option>
+                  <option value="160">160px</option>
+                </select>
+              </div>
+
+              <div class="tuning-item tuning-ema" id="ema-control">
+                <button
+                  type="button"
+                  id="btn-ema-toggle"
+                  class="btn-chip is-toggled"
+                  aria-pressed="true"
+                  title="Temporal exponential moving average smoothing across live frames"
+                >
+                  <span data-icon="sliders" data-icon-size="14"></span>
+                  <span>EMA</span>
+                </button>
+                <input
+                  type="range"
+                  id="ema-alpha"
+                  class="range-input"
+                  min="0.1"
+                  max="1"
+                  step="0.05"
+                  value="0.45"
+                  aria-label="EMA smoothing factor alpha"
+                />
+                <span class="mono-val" id="ema-alpha-value">0.45</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Right Telemetry Rail (single surface, hairline-divided, zero nested cards) -->
+        <aside class="telemetry-rail" aria-label="Expression telemetry">
+          <div class="rail-section dominant-section">
+            <div class="dominant-header">
+              <span class="section-label">Predicted expression</span>
+              <span class="status-text" id="telemetry-state-label">Idle</span>
+            </div>
+            <div class="dominant-row" aria-live="polite">
+              <div class="dominant-identity">
+                <span class="swatch-lg" id="dominant-swatch" aria-hidden="true"></span>
+                <h1 class="dominant-label" id="dominant-label">Waiting for input</h1>
+              </div>
+              <span class="dominant-score" id="dominant-score">—</span>
+            </div>
+          </div>
+
+          <div class="rail-section face-selector-section" id="face-selector-section" hidden>
+            <div class="face-selector-header">
+              <span class="section-label" id="multi-face-summary">2 faces detected</span>
+              <span class="helper-caption">Select a box to inspect its scores.</span>
+            </div>
+            <div class="face-selector-row" id="face-selector-row" role="group" aria-label="Detected faces"></div>
+          </div>
+
+          <div class="rail-section probs-section">
+            <div class="probs-header">
+              <span class="section-label">Class probabilities</span>
+              <span class="helper-caption" id="smoothing-caption">EMA smoothed</span>
+            </div>
+            <ul class="prob-list" id="prob-list" aria-label="Seven emotion probabilities"></ul>
+          </div>
+
+          <div class="rail-section metrics-section">
+            <dl class="metrics-grid">
+              <div class="metric-item">
+                <dt>Faces</dt>
+                <dd id="metric-faces">0</dd>
+              </div>
+              <div class="metric-item">
+                <dt>Latency</dt>
+                <dd id="metric-latency">—</dd>
+              </div>
+              <div class="metric-item">
+                <dt>Frame</dt>
+                <dd id="metric-frame">—</dd>
+              </div>
+              <div class="metric-item">
+                <dt>Box</dt>
+                <dd id="metric-coords">—</dd>
+              </div>
+            </dl>
+          </div>
+
+          <div class="rail-section model-note-section">
+            <p class="model-note-copy" id="compact-model-note">
+              EfficientNet-B0 (v1) trained on FER2013. Test accuracy:
+              <span class="mono-inline">67.3%</span>. Posed webcam check:
+              <span class="mono-inline">50.0%</span>. Human agreement on these labels is
+              <span class="mono-inline">~65%</span>, so scores are most reliable on happy and surprise.
+            </p>
+            <button type="button" id="btn-inline-notes" class="btn-link">
+              Read accuracy and limits
+            </button>
+          </div>
+        </aside>
+      </main>
+
+      <footer class="status-strip">
+        <div class="status-strip-left">
+          <span class="status-dot" id="api-status-dot" aria-hidden="true"></span>
+          <span id="api-status-text">Checking server…</span>
+          <span class="strip-sep" aria-hidden="true">·</span>
+          <span class="strip-mono">Local ONNX</span>
+          <span class="strip-sep" aria-hidden="true">·</span>
+          <span><span class="strip-mono">67.3%</span> FER2013 test</span>
+        </div>
+        <div class="status-strip-right">
+          <span>Frames are analyzed locally for this session and are not saved.</span>
+        </div>
+      </footer>
+    </div>
+
+    <!-- Model Notes Drawer -->
+    <div class="drawer-backdrop" id="drawer-backdrop" hidden>
+      <aside
+        class="drawer"
+        id="model-drawer"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="drawer-title"
+        tabindex="-1"
+      >
+        <div class="drawer-header">
+          <h2 id="drawer-title" class="drawer-title">Model accuracy and limits</h2>
+          <button type="button" id="btn-drawer-close" class="btn-icon" aria-label="Close model notes">
+            <span data-icon="close" data-icon-size="18"></span>
+          </button>
+        </div>
+
+        <div class="drawer-body">
+          <p class="drawer-lead" id="drawer-description">
+            Sightline wraps an ImageNet-pretrained EfficientNet-B0 checkpoint fine-tuned on FER2013
+            (48×48 grayscale faces upscaled to 224×224 RGB) and exported to ONNX for CPU inference.
+          </p>
+
+          <section class="drawer-section">
+            <h3 class="drawer-heading">Measured benchmarks</h3>
+            <table class="bench-table">
+              <thead>
+                <tr>
+                  <th scope="col">Evaluation</th>
+                  <th scope="col">Score</th>
+                  <th scope="col">Notes</th>
+                </tr>
+              </thead>
+              <tbody id="bench-tbody">
+                <tr>
+                  <td>FER2013 test (v1)</td>
+                  <td class="mono-cell">67.3%</td>
+                  <td>7,178 images, deployed model</td>
+                </tr>
+                <tr>
+                  <td>FER2013 macro F1 (v1)</td>
+                  <td class="mono-cell">0.663</td>
+                  <td>Official test split</td>
+                </tr>
+                <tr>
+                  <td>Webcam check (v1)</td>
+                  <td class="mono-cell">50.0%</td>
+                  <td>70 posed images, 1 person</td>
+                </tr>
+                <tr>
+                  <td>Human agreement</td>
+                  <td class="mono-cell">~65%</td>
+                  <td>FER2013 label noise ceiling</td>
+                </tr>
+              </tbody>
+            </table>
+          </section>
+
+          <section class="drawer-section">
+            <h3 class="drawer-heading">Runtime details</h3>
+            <dl class="spec-list" id="spec-list">
+              <div class="spec-row">
+                <dt>Architecture</dt>
+                <dd class="mono-val" id="spec-arch">EfficientNet-B0 (4.0M params)</dd>
+              </div>
+              <div class="spec-row">
+                <dt>Runtime</dt>
+                <dd class="mono-val" id="spec-runtime">ONNX Runtime (CPU)</dd>
+              </div>
+              <div class="spec-row">
+                <dt>Input tensor</dt>
+                <dd class="mono-val" id="spec-input">224×224 RGB (grayscale crop)</dd>
+              </div>
+              <div class="spec-row">
+                <dt>Version</dt>
+                <dd class="mono-val" id="spec-version">v1</dd>
+              </div>
+            </dl>
+          </section>
+
+          <section class="drawer-section">
+            <h3 class="drawer-heading">Known limitations</h3>
+            <ul class="limits-list" id="limits-list">
+              <li>Strongest classes are happy and surprise. Fear, sad, and disgust are weaker due to severe class imbalance in FER2013.</li>
+              <li>Softmax scores are relative probabilities and can read high even when a prediction is wrong.</li>
+              <li>Expressions are predicted from appearance, not internal feeling or intent.</li>
+              <li>Frontal face detection works best in even front-facing light, about 50–70 cm from the lens.</li>
+            </ul>
+          </section>
+
+          <section class="drawer-section">
+            <h3 class="drawer-heading">Keyboard shortcuts</h3>
+            <dl class="shortcut-list">
+              <div class="shortcut-row"><dt><kbd>Space</kbd></dt><dd>Pause or resume live frame</dd></div>
+              <div class="shortcut-row"><dt><kbd>M</kbd></dt><dd>Toggle camera mirror</dd></div>
+              <div class="shortcut-row"><dt><kbd>S</kbd></dt><dd>Save annotated snapshot PNG</dd></div>
+              <div class="shortcut-row"><dt><kbd>1</kbd> / <kbd>2</kbd></dt><dd>Switch Live camera / Upload photo</dd></div>
+              <div class="shortcut-row"><dt><kbd>I</kbd></dt><dd>Toggle Model notes drawer</dd></div>
+              <div class="shortcut-row"><dt><kbd>Esc</kbd></dt><dd>Close drawer</dd></div>
+            </dl>
+          </section>
+        </div>
+      </aside>
+    </div>
+
+    <script type="module" src="app.js"></script>
+  </body>
+</html>

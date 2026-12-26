@@ -1,0 +1,35 @@
+{
+  "model_name": "efficientnet_b0_fer2013",
+  "architecture": "efficientnet_b0",
+  "epoch": 29,
+  "val_acc": 0.6621386276558691,
+  "val_macro_f1": 0.6405765252189017,
+  "test_acc": 0.673,
+  "webcam_acc": 0.5,
+  "class_names": [
+    "angry",
+    "disgust",
+    "fear",
+    "happy",
+    "sad",
+    "surprise",
+    "neutral"
+  ],
+  "img_size": 224,
+  "mean": [
+    0.485,
+    0.456,
+    0.406
+  ],
+  "std": [
+    0.229,
+    0.224,
+    0.225
+  ],
+  "dropout": 0.2,
+  "opset": 18,
+  "file_size_mb": 15.312,
+  "onnx_parity_max_diff": 5.6743621826171875e-05,
+  "onnx_parity_max_prob_diff": 4.880130290985107e-06,
+  "avg_cpu_latency_ms": 28.02
+}

@@ -1,15 +1,66 @@
 # Real-Time Facial Expression Recognition (FER2013, EfficientNet-B0)
 
 A real-time facial expression recognition application. An ImageNet-pretrained **EfficientNet-B0** is fine-tuned on the
-**FER2013** dataset, evaluated on the official FER2013 test set, and then used on a live webcam stream: the program
-detects faces with OpenCV, predicts one of seven emotions for each face, and draws the label with a confidence score.
+**FER2013** dataset, evaluated on the official FER2013 test set, and served through the **Sightline** web app (ONNX
+Runtime + FastAPI) as well as a local OpenCV webcam script.
 
 Emotions: `angry`, `disgust`, `fear`, `happy`, `sad`, `surprise`, `neutral`
 
 ```
 FER2013 -> train one CNN (EfficientNet-B0) -> evaluate on the test set
-        -> webcam frame -> detect face -> crop -> predict -> draw emotion + confidence
+        -> export to ONNX -> Sightline web app / Docker / Render (or local OpenCV demo)
 ```
+
+## Sightline Web App & Deployment Pipeline
+
+**Sightline** wraps the exported EfficientNet-B0 ONNX model (`requirements-deploy.txt`, no PyTorch at runtime) in a
+lightweight FastAPI service with a live webcam and portrait upload UI.
+
+### Quick Start
+
+```bash
+# 1. Activate environment
+conda activate venv
+
+# 2. Export the trained PyTorch checkpoint to ONNX (one-time)
+python scripts/export_onnx.py
+
+# 3. Run locally with auto-reload
+uvicorn app.main:app --reload
+
+# 4. Run the test suite
+pytest
+```
+
+Open `http://127.0.0.1:8000` (health check at `GET /api/health`).
+
+### Docker
+
+```bash
+docker compose up --build
+```
+
+Uses a multi-stage `python:3.12-slim` image running as non-root `appuser` (UID `10001`), read-only root filesystem with
+`tmpfs: /tmp`, a `1g` memory limit, and a Python `HEALTHCHECK` against `/api/health`.
+
+### One-Click Render Deployment
+
+This repository includes a [`render.yaml`](render.yaml) blueprint (`env: docker`, `plan: free`,
+`healthCheckPath: /api/health`, `autoDeploy: true`). Connect the repo in Render to deploy automatically.
+Make sure `models/efficientnet_b0_fer2013.onnx` is available in your deployment source (see `.gitignore`).
+
+### Honest Model Accuracy
+
+| Evaluation | Accuracy | Notes |
+|---|---|---|
+| FER2013 test set (v1, deployed baseline) | `67.3%` | 7,178 official test images; Macro F1 `0.663` |
+| FER2013 reference (v2, flip-TTA) | `67.97%` | Lower overfitting; disgust over-predicted vs v1 |
+| Posed webcam check (v1) | `50.0%` | 70 self-captured images (10/class, 1 person) |
+
+FER2013 labels are noisy (~65% human agreement), so Sightline presents predictions as probability estimates with known
+error bars rather than certainties.
+
+---
 
 ## Results
 

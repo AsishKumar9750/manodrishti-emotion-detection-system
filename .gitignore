@@ -1,0 +1,66 @@
+# ---------------------------------------------------------------
+# Data (large, downloadable, or personal)
+# ---------------------------------------------------------------
+# FER2013 images, the generated split.csv, and your own webcam test images.
+# data/webcam_test/ contains photos of faces, so never commit it.
+data/
+
+# ---------------------------------------------------------------
+# Model checkpoints and training artifacts
+# ---------------------------------------------------------------
+*.pth
+*.pt
+*.ckpt
+*.onnx
+# To commit the exported deployment model directly in Git (instead of Git LFS/Release),
+# uncomment the line below (keep *.pth ignored):
+!models/efficientnet_b0_fer2013.onnx
+experiments/*/checkpoints/
+experiments/*/logs/tensorboard/
+runs/
+
+# To share one trained model through Git (about 16 MB), uncomment ONE line:
+# !experiments/efficientnet_b0_v2/checkpoints/best_model.pth
+# (better: attach it to a GitHub Release or use Git LFS)
+
+# ---------------------------------------------------------------
+# Python
+# ---------------------------------------------------------------
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.ipynb_checkpoints/
+
+# ---------------------------------------------------------------
+# Virtual environments
+# ---------------------------------------------------------------
+.venv/
+venv/
+virenv/
+env/
+ENV/
+
+# ---------------------------------------------------------------
+# IDE and OS files
+# ---------------------------------------------------------------
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ---------------------------------------------------------------
+# Secrets and local settings
+# ---------------------------------------------------------------
+.env
+*.log.bak
+
+# ---------------------------------------------------------------
+# Optional: reference papers and course PDFs (uncomment if you
+# do not want to publish them)
+# ---------------------------------------------------------------
+# papers/
+# *.pdf

@@ -1,0 +1,52 @@
+# Version control & CI
+.git/
+.gitignore
+.github/
+
+# Virtual environments
+.venv/
+venv/
+virenv/
+env/
+ENV/
+
+# Data, training artifacts & reports
+data/
+experiments/
+reports/
+tests/
+.planning/
+docs/
+
+# Python caches & bytecode
+__pycache__/
+**/__pycache__/
+*.pyc
+*.pyo
+*.pyd
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+
+# Raw PyTorch checkpoints (keep exported ONNX in models/)
+*.pth
+*.pt
+*.ckpt
+
+# Environment & secrets
+.env
+.env.*
+
+# IDE & OS metadata
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Docs & dev-only requirement files not needed in runtime image
+README.md
+DESIGN.md
+PRODUCT.md
+requirements.txt
+requirements-dev.txt

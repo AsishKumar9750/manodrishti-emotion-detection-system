@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: sightline-fer
+    env: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: PORT
+        value: "8000"
+      - key: FER_ALLOWED_ORIGINS
+        value: "*"

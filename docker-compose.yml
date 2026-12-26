@@ -1,0 +1,18 @@
+services:
+  sightline:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: sightline-fer
+    ports:
+      - "8000:8000"
+    environment:
+      PORT: "8000"
+      FER_ALLOWED_ORIGINS: "http://localhost:8000,http://127.0.0.1:8000"
+    restart: unless-stopped
+    mem_limit: 1g
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
